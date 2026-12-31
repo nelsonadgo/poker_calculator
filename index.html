@@ -5,18 +5,19 @@
     <!-- Meta viewport crucial para comportamiento nativo en celulares -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Poker Odds | Mobile App</title>
+    <link rel="icon" href="img/favicon.ico" type="image/ico">
     
     <script src="https://cdn.tailwindcss.com"></script>
     
     <style>
         body {
-            background-color: #00512c; /* Slate 900 */
+            background-color: #00512c; /* Verde mesa de poker */
             color: #f8fafc;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
 
-        /* Estilo base para los "huecos" de las cartas */
+        /* Estilo base */
         .card-slot {
             transition: all 0.2s ease;
             background: #1e293b;
@@ -188,8 +189,35 @@
     </div>
 
     <script>
-        // Configuración de la API en Render
-        const API_URL = "https://poker-calculator-4663.onrender.com/api/poker/probabilidad";
+        // Detección automática de entorno (Local vs Producción en Render)
+        const esLocal =
+            window.location.hostname === "localhost" ||
+            window.location.hostname === "127.0.0.1" ||
+            window.location.protocol === "file:";
+
+        const API_URL = esLocal
+            ? "http://127.0.0.1:8000/api/poker/probabilidad"
+            : "https://poker-calculator-4663.onrender.com/api/poker/probabilidad";
+
+        // Notificación flotante no bloqueante
+        function showToast(message) {
+            let toast = document.getElementById("poker-toast");
+            if (!toast) {
+                toast = document.createElement("div");
+                toast.id = "poker-toast";
+                toast.className = "fixed bottom-5 left-1/2 -translate-x-1/2 bg-red-600 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg z-50 text-center max-w-xs w-11/12 transition-opacity duration-300";
+                document.body.appendChild(toast);
+            }
+            toast.textContent = message;
+            toast.style.opacity = "1";
+            toast.classList.remove("hidden");
+
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => {
+                toast.style.opacity = "0";
+                setTimeout(() => toast.classList.add("hidden"), 300);
+            }, 3500);
+        }
 
         // Variables de estado
         const ranks = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2'];
@@ -255,7 +283,7 @@
             
             // Validar que la carta no esté ya seleccionada
             if (Object.values(state).includes(cardString)) {
-                alert("Esta carta ya está en la mesa o en tu mano.");
+                showToast("Esta carta ya está en la mesa o en tu mano.");
                 return;
             }
 
@@ -295,10 +323,10 @@
 
             // Validaciones locales rápidas
             if (pCards.length !== 2) {
-                return alert("Selecciona tus 2 cartas iniciales.");
+                return showToast("Selecciona tus 2 cartas iniciales.");
             }
             if (bCards.length === 1 || bCards.length === 2) {
-                return alert("La mesa debe tener 0 (Pre-flop), 3 (Flop), 4 (Turn) o 5 (River) cartas.");
+                return showToast("La mesa debe tener 0 (Pre-flop), 3 (Flop), 4 (Turn) o 5 (River) cartas.");
             }
 
             // Estado de carga
@@ -340,7 +368,7 @@
                 }, 100);
 
             } catch (error) {
-                alert(`Error: ${error.message}`);
+                showToast(`Error: ${error.message}`);
             } finally {
                 // Restaurar botón
                 btn.innerHTML = originalContent;
